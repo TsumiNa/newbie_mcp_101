@@ -5,13 +5,13 @@ from pathlib import Path
 from typing import Dict, List
 
 import matplotlib
-
-matplotlib.use("Agg")  # Always operate headless
 import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
 from .utils import DEFAULT_DATA_ROOT, SandboxViolationError, ensure_data_root, safe_path
+
+matplotlib.use("Agg")  # Always operate headless
 
 
 def _regression_plot(predictions: pd.DataFrame, figure_path: Path) -> None:

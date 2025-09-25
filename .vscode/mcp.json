@@ -1,0 +1,15 @@
+{
+    "servers": {
+        "newbie_mcp": {
+            "type": "stdio",
+            "command": "uv",
+            "args": [
+                "run",
+                "python",
+                "-m",
+                "newbie_mcp_101"
+            ]
+        }
+    },
+    "inputs": []
+}

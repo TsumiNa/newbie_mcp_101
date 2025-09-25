@@ -1,10 +1,33 @@
-# Python-generated files
+# Python artefacts
 __pycache__/
-*.py[oc]
-build/
-dist/
-wheels/
-*.egg-info
+*.py[cod]
+*.pyo
+*.pyd
 
 # Virtual environments
-.venv
+.venv/
+.env/
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Test artefacts
+.pytest_cache/
+.coverage
+coverage.xml
+
+# Project data
+/data/
+/results/
+assets/
+
+# OS cruft
+.DS_Store
+Thumbs.db
+
+# Generated media
+*.png
+*.svg
+*.pdf
