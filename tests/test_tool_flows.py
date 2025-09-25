@@ -3,8 +3,6 @@
 import time
 from pathlib import Path
 
-import pytest
-
 from newbie_mcp_101.analyze_tools import analyze_results
 from newbie_mcp_101.io_tools import list_csv_files, read_csv, write_csv
 from newbie_mcp_101.mock_tools import generate_mock_data
@@ -51,7 +49,9 @@ def _wait_for_completion(task_id: str, timeout: float = 60.0) -> dict:
         if job_status in {"done", "error", "cancelled"}:
             return status
         time.sleep(0.1)
-    raise TimeoutError(f"Training task {task_id} did not finish within {timeout} seconds")
+    raise TimeoutError(
+        f"Training task {task_id} did not finish within {timeout} seconds"
+    )
 
 
 def test_training_and_analysis_end_to_end(sandbox_root: Path) -> None:
@@ -87,6 +87,7 @@ def test_training_and_analysis_end_to_end(sandbox_root: Path) -> None:
         model_meta_path=reg_paths["model_meta"],
     )
     assert reg_analysis["ok"]
+    assert "![Regression scatter plot" in reg_analysis["data"]["report"]
     for resource in reg_analysis["resources"]:
         assert Path(resource).exists()
 
@@ -122,6 +123,7 @@ def test_training_and_analysis_end_to_end(sandbox_root: Path) -> None:
         model_meta_path=clf_paths["model_meta"],
     )
     assert clf_analysis["ok"]
+    assert "![Classification confusion matrix" in clf_analysis["data"]["report"]
     assert clf_analysis["data"]["per_class_metrics"]
     for resource in clf_analysis["resources"]:
         assert Path(resource).exists()

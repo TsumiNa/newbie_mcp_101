@@ -138,6 +138,8 @@ def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
     figure_path = run_dir / "analysis.png"
     report_path = run_dir / "report.md"
 
+    figure_name = figure_path.name
+
     report_lines = [
         "# Training Report",  # Title
         "",
@@ -154,6 +156,11 @@ def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
 
     if task == "regression":
         _regression_plot(predictions, figure_path)
+        report_lines.extend([
+            "",
+            f"![Regression scatter plot showing predicted vs true values]({figure_name})",
+            "",
+        ])
         metrics = meta.get("metrics", {})
         report_lines.append("## Key Metrics")
         for key in ["r2", "mae", "rmse"]:
@@ -175,6 +182,11 @@ def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
             )
         )
         per_class_metrics = _classification_plot(predictions, figure_path, class_labels)
+        report_lines.extend([
+            "",
+            f"![Classification confusion matrix for test split]({figure_name})",
+            "",
+        ])
         metrics = meta.get("metrics", {})
         report_lines.append("## Key Metrics")
         for key in ["accuracy", "precision_macro", "recall_macro", "f1_macro"]:
