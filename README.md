@@ -14,6 +14,8 @@ FastMCP 2.x stdio server for materials scientists who want a sandboxed CSV workf
 uv sync
 uv python -m newbie_mcp_101
 # (or) uv run python -m newbie_mcp_101
+# supply a custom sandbox root with:
+# uv python -m newbie_mcp_101 start --workdir /path/to/data
 ```
 
 The server communicates over stdio. Use `fastmcp-client` tooling or VS Code Agent Mode to broker requests.

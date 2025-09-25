@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
-from .utils import DEFAULT_DATA_ROOT, SandboxViolationError, ensure_data_root, safe_path
+from .utils import SandboxViolationError, ensure_data_root, safe_path
 
 matplotlib.use("Agg")  # Always operate headless
 
@@ -105,7 +105,7 @@ def _classification_plot(
 def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
     """Create visual and textual summaries for a training run."""
 
-    sandbox_root = ensure_data_root(DEFAULT_DATA_ROOT)
+    sandbox_root = ensure_data_root()
     try:
         csv_path = safe_path(sandbox_root, results_csv_path)
         meta_path = safe_path(sandbox_root, model_meta_path)

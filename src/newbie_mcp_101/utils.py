@@ -7,6 +7,7 @@ from typing import Iterable, List, Sequence
 import pandas as pd
 
 DEFAULT_DATA_ROOT = Path("data")
+_DATA_ROOT = DEFAULT_DATA_ROOT.resolve()
 
 
 class SandboxViolationError(ValueError):
@@ -52,12 +53,26 @@ def safe_path(root: Path, user_path: str) -> Path:
         ) from exc
 
     return candidate
-
-
 def ensure_directory(path: Path) -> None:
     """Create *path* if missing; treat files and directories uniformly."""
 
     path.mkdir(parents=True, exist_ok=True)
+
+
+def set_data_root(path: str | Path) -> Path:
+    """Update the sandbox root directory used across the project."""
+
+    global _DATA_ROOT
+    candidate = Path(path).expanduser().resolve()
+    ensure_directory(candidate)
+    _DATA_ROOT = candidate
+    return _DATA_ROOT
+
+
+def get_data_root() -> Path:
+    """Return the currently configured sandbox root directory."""
+
+    return _DATA_ROOT
 
 
 def normalise_records(rows: Sequence[dict]) -> pd.DataFrame:
@@ -107,8 +122,14 @@ def to_json_serialisable(data: pd.DataFrame, max_rows: int | None = None) -> lis
     return data.to_dict(orient="records")
 
 
-def ensure_data_root(root: Path = DEFAULT_DATA_ROOT) -> Path:
+def ensure_data_root(root: Path | None = None) -> Path:
     """Ensure the sandbox root directory exists and return it."""
 
+    update_global = root is None
+    if root is None:
+        root = get_data_root()
     ensure_directory(root)
-    return root.resolve()
+    resolved = Path(root).resolve()
+    if update_global:
+        set_data_root(resolved)
+    return resolved

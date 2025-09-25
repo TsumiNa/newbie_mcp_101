@@ -1,5 +1,8 @@
 """FastMCP stdio server exposing data, training, and analysis tools."""
 
+import argparse
+from typing import Sequence
+
 from fastmcp import FastMCP
 
 from .analyze_tools import analyze_results as _analyze_results
@@ -12,13 +15,9 @@ from .train_tools import (
     get_training_status as _get_training_status,
     submit_training as _submit_training,
 )
-from .utils import DEFAULT_DATA_ROOT, ensure_data_root
+from .utils import ensure_data_root, set_data_root
 
 mcp = FastMCP("newbie_mcp_101")
-
-# Ensure the sandbox directory exists before serving requests.
-ensure_data_root(DEFAULT_DATA_ROOT)
-
 
 @mcp.tool()
 def list_csv_files(base_dir: str = "data") -> dict:
@@ -112,9 +111,32 @@ def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
     return _analyze_results(results_csv_path=results_csv_path, model_meta_path=model_meta_path)
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> None:
     """Run the FastMCP stdio server."""
 
+    parser = argparse.ArgumentParser(
+        prog="newbie_mcp_101",
+        description="Start the newbie_mcp_101 FastMCP stdio server.",
+    )
+    parser.add_argument(
+        "command",
+        nargs="?",
+        default="start",
+        choices=["start"],
+        help="Action to perform (only 'start' is supported).",
+    )
+    parser.add_argument(
+        "-w",
+        "--workdir",
+        help="Override the sandbox root directory for CSVs and artefacts.",
+    )
+
+    args = parser.parse_args(list(argv) if argv is not None else None)
+
+    if args.workdir:
+        set_data_root(args.workdir)
+
+    ensure_data_root()
     mcp.run()
 
 

@@ -4,7 +4,6 @@ import pandas as pd
 from sklearn.datasets import make_classification, make_regression
 
 from .utils import (
-    DEFAULT_DATA_ROOT,
     SandboxViolationError,
     ensure_data_root,
     safe_path,
@@ -47,7 +46,7 @@ def generate_mock_data(
             "resources": [],
         }
 
-    sandbox_root = ensure_data_root(DEFAULT_DATA_ROOT)
+    sandbox_root = ensure_data_root()
     try:
         destination = safe_path(sandbox_root, out_path)
     except SandboxViolationError as exc:

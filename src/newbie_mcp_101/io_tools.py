@@ -6,7 +6,6 @@ from typing import List, Sequence
 import pandas as pd
 
 from .utils import (
-    DEFAULT_DATA_ROOT,
     SandboxViolationError,
     ensure_data_root,
     normalise_records,
@@ -18,10 +17,10 @@ from .utils import (
 def _resolve_base_dir(base_dir: str) -> Path:
     """Resolve *base_dir* inside the sandbox root."""
 
-    root = ensure_data_root(DEFAULT_DATA_ROOT)
+    root = ensure_data_root()
     candidate = base_dir.strip() or "."
     root_name = root.name
-    if candidate in {".", root_name, str(root), "./" + root_name}:
+    if candidate in {".", root_name, "data", str(root), "./" + root_name}:
         candidate = "."
     try:
         return safe_path(root, candidate)
@@ -60,7 +59,7 @@ def list_csv_files(base_dir: str = "data") -> dict:
 def read_csv(file_path: str, nrows: int | None = 20) -> dict:
     """Preview a CSV file without leaving the sandbox."""
 
-    sandbox_root = ensure_data_root(DEFAULT_DATA_ROOT)
+    sandbox_root = ensure_data_root()
     try:
         resolved = safe_path(sandbox_root, file_path)
     except SandboxViolationError as exc:
@@ -95,7 +94,7 @@ def read_csv(file_path: str, nrows: int | None = 20) -> dict:
 def write_csv(file_path: str, rows: Sequence[dict]) -> dict:
     """Persist row dictionaries to a CSV file inside the sandbox."""
 
-    sandbox_root = ensure_data_root(DEFAULT_DATA_ROOT)
+    sandbox_root = ensure_data_root()
     try:
         resolved = safe_path(sandbox_root, file_path)
     except SandboxViolationError as exc:
