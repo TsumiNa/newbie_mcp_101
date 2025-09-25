@@ -88,6 +88,9 @@ def test_training_and_analysis_end_to_end(sandbox_root: Path) -> None:
     )
     assert reg_analysis["ok"]
     assert "![Regression scatter plot" in reg_analysis["data"]["report"]
+    reg_fig = next(resource for resource in reg_analysis["resources"] if resource.endswith("analysis.png"))
+    assert Path(reg_fig).is_absolute()
+    assert reg_fig in reg_analysis["data"]["report"]
     for resource in reg_analysis["resources"]:
         assert Path(resource).exists()
 
@@ -125,6 +128,9 @@ def test_training_and_analysis_end_to_end(sandbox_root: Path) -> None:
     assert clf_analysis["ok"]
     assert "![Classification confusion matrix" in clf_analysis["data"]["report"]
     assert clf_analysis["data"]["per_class_metrics"]
+    clf_fig = next(resource for resource in clf_analysis["resources"] if resource.endswith("analysis.png"))
+    assert Path(clf_fig).is_absolute()
+    assert clf_fig in clf_analysis["data"]["report"]
     for resource in clf_analysis["resources"]:
         assert Path(resource).exists()
 

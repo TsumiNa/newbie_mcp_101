@@ -136,9 +136,8 @@ def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
 
     run_dir.mkdir(parents=True, exist_ok=True)
     figure_path = run_dir / "analysis.png"
+    figure_path_abs = figure_path.resolve()
     report_path = run_dir / "report.md"
-
-    figure_name = figure_path.name
 
     report_lines = [
         "# Training Report",  # Title
@@ -158,7 +157,7 @@ def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
         _regression_plot(predictions, figure_path)
         report_lines.extend([
             "",
-            f"![Regression scatter plot showing predicted vs true values]({figure_name})",
+            f"![Regression scatter plot showing predicted vs true values]({figure_path_abs})",
             "",
         ])
         metrics = meta.get("metrics", {})
@@ -184,7 +183,7 @@ def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
         per_class_metrics = _classification_plot(predictions, figure_path, class_labels)
         report_lines.extend([
             "",
-            f"![Classification confusion matrix for test split]({figure_name})",
+            f"![Classification confusion matrix for test split]({figure_path_abs})",
             "",
         ])
         metrics = meta.get("metrics", {})
