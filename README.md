@@ -14,8 +14,8 @@ FastMCP 2.x stdio server for materials scientists who want a sandboxed CSV workf
 uv sync
 uv python -m newbie_mcp_101
 # (or) uv run python -m newbie_mcp_101
-# supply a custom sandbox root with:
-# uv python -m newbie_mcp_101 start --workdir /path/to/data
+# supply custom sandbox root(s) with:
+# uv python -m newbie_mcp_101 start --workdir /path/to/data1 /path/to/data2
 ```
 
 The server communicates over stdio. Use `fastmcp-client` tooling or VS Code Agent Mode to broker requests.
@@ -102,6 +102,7 @@ x1,x2,x3,x4,label
 
 ## Limitations & Notes
 - Task registry lives in-memory; restarting the server forgets submitted or running jobs.
-- Only files inside `data/` are accessible—paths are validated with `safe_path` to stop traversal.
+- Only files inside the configured sandbox roots are accessible—paths are validated with `safe_path` to stop traversal.
+- If you omit `--workdir`, the server defaults to the package-local `data/` directory; pass `--workdir` multiple times to authorise additional roots.
 - Mock data aims for quick demos, not rigorous materials simulations. Adjust feature engineering before real studies.
 - Before publishing, run `pytest --cov=src/newbie_mcp_101 --cov-report=term-missing` and reformat with `black`/`ruff` if desired.

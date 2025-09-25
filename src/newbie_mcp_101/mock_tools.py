@@ -6,6 +6,7 @@ from sklearn.datasets import make_classification, make_regression
 from .utils import (
     SandboxViolationError,
     ensure_data_root,
+    get_data_roots,
     safe_path,
     to_json_serialisable,
 )
@@ -46,9 +47,10 @@ def generate_mock_data(
             "resources": [],
         }
 
-    sandbox_root = ensure_data_root()
+    ensure_data_root()
+    sandbox_roots = get_data_roots()
     try:
-        destination = safe_path(sandbox_root, out_path)
+        destination = safe_path(sandbox_roots, out_path)
     except SandboxViolationError as exc:
         return {"ok": False, "message": str(exc), "data": {}, "resources": []}
 

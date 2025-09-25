@@ -8,7 +8,7 @@ from typing import Any, Dict, List
 
 import pandas as pd
 
-from .utils import SandboxViolationError, ensure_data_root, safe_path
+from .utils import SandboxViolationError, ensure_data_root, get_data_roots, safe_path
 from .workers import TrainingJob, run_training_job
 
 _TASKS: dict[str, Dict[str, Any]] = {}
@@ -113,9 +113,10 @@ def submit_training(
             "resources": [],
         }
 
-    sandbox_root = ensure_data_root()
+    ensure_data_root()
+    sandbox_roots = get_data_roots()
     try:
-        dataset_path = safe_path(sandbox_root, file_path)
+        dataset_path = safe_path(sandbox_roots, file_path)
     except SandboxViolationError as exc:
         return {"ok": False, "message": str(exc), "data": {}, "resources": []}
 
@@ -148,7 +149,7 @@ def submit_training(
 
     results_dir = dataset_path.parent / results_dir_name
     try:
-        safe_path(sandbox_root, str(results_dir))
+        safe_path(sandbox_roots, str(results_dir))
     except SandboxViolationError as exc:
         return {"ok": False, "message": str(exc), "data": {}, "resources": []}
 

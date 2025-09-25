@@ -15,7 +15,7 @@ from .train_tools import (
     get_training_status as _get_training_status,
     submit_training as _submit_training,
 )
-from .utils import ensure_data_root, set_data_root
+from .utils import DEFAULT_DATA_ROOT, ensure_data_root, set_data_roots
 
 mcp = FastMCP("newbie_mcp_101")
 
@@ -128,14 +128,17 @@ def main(argv: Sequence[str] | None = None) -> None:
     parser.add_argument(
         "-w",
         "--workdir",
-        help="Override the sandbox root directory for CSVs and artefacts.",
+        "--workdirs",
+        dest="workdirs",
+        action="extend",
+        nargs="+",
+        help="One or more directories to use as sandbox roots (may repeat).",
     )
 
     args = parser.parse_args(list(argv) if argv is not None else None)
 
-    if args.workdir:
-        set_data_root(args.workdir)
-
+    workdirs = args.workdirs if args.workdirs else [DEFAULT_DATA_ROOT]
+    set_data_roots(workdirs)
     ensure_data_root()
     mcp.run()
 

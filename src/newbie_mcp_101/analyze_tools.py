@@ -9,7 +9,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 from sklearn.metrics import confusion_matrix, precision_recall_fscore_support
 
-from .utils import SandboxViolationError, ensure_data_root, safe_path
+from .utils import SandboxViolationError, ensure_data_root, get_data_roots, safe_path
 
 matplotlib.use("Agg")  # Always operate headless
 
@@ -105,10 +105,11 @@ def _classification_plot(
 def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
     """Create visual and textual summaries for a training run."""
 
-    sandbox_root = ensure_data_root()
+    ensure_data_root()
+    sandbox_roots = get_data_roots()
     try:
-        csv_path = safe_path(sandbox_root, results_csv_path)
-        meta_path = safe_path(sandbox_root, model_meta_path)
+        csv_path = safe_path(sandbox_roots, results_csv_path)
+        meta_path = safe_path(sandbox_roots, model_meta_path)
     except SandboxViolationError as exc:
         return {"ok": False, "message": str(exc), "data": {}, "resources": []}
 
@@ -127,7 +128,7 @@ def analyze_results(results_csv_path: str, model_meta_path: str) -> dict:
     results_dir_value = meta.get("results_dir")
     if results_dir_value:
         try:
-            run_dir = safe_path(sandbox_root, results_dir_value)
+            run_dir = safe_path(sandbox_roots, results_dir_value)
         except SandboxViolationError as exc:
             return {"ok": False, "message": str(exc), "data": {}, "resources": []}
     else:

@@ -8,6 +8,7 @@ import pandas as pd
 from .utils import (
     SandboxViolationError,
     ensure_data_root,
+    get_data_roots,
     normalise_records,
     safe_path,
     to_json_serialisable,
@@ -17,16 +18,18 @@ from .utils import (
 def _resolve_base_dir(base_dir: str) -> Path:
     """Resolve *base_dir* inside the sandbox root."""
 
-    root = ensure_data_root()
+    ensure_data_root()
+    roots = get_data_roots()
     candidate = base_dir.strip() or "."
-    root_name = root.name
-    if candidate in {".", root_name, "data", str(root), "./" + root_name}:
+    primary_root = roots[0]
+    root_name = primary_root.name
+    if candidate in {".", root_name, "data", str(primary_root), "./" + root_name}:
         candidate = "."
     try:
-        return safe_path(root, candidate)
+        return safe_path(roots, candidate)
     except SandboxViolationError:
         # Allow absolute paths that are already nested under the root
-        return safe_path(root, str(Path(candidate)))
+        return safe_path(roots, str(Path(candidate)))
 
 
 def list_csv_files(base_dir: str = "data") -> dict:
@@ -59,9 +62,10 @@ def list_csv_files(base_dir: str = "data") -> dict:
 def read_csv(file_path: str, nrows: int | None = 20) -> dict:
     """Preview a CSV file without leaving the sandbox."""
 
-    sandbox_root = ensure_data_root()
+    ensure_data_root()
+    sandbox_roots = get_data_roots()
     try:
-        resolved = safe_path(sandbox_root, file_path)
+        resolved = safe_path(sandbox_roots, file_path)
     except SandboxViolationError as exc:
         return {"ok": False, "message": str(exc), "data": {}, "resources": []}
 
@@ -94,9 +98,10 @@ def read_csv(file_path: str, nrows: int | None = 20) -> dict:
 def write_csv(file_path: str, rows: Sequence[dict]) -> dict:
     """Persist row dictionaries to a CSV file inside the sandbox."""
 
-    sandbox_root = ensure_data_root()
+    ensure_data_root()
+    sandbox_roots = get_data_roots()
     try:
-        resolved = safe_path(sandbox_root, file_path)
+        resolved = safe_path(sandbox_roots, file_path)
     except SandboxViolationError as exc:
         return {"ok": False, "message": str(exc), "data": {}, "resources": []}
 

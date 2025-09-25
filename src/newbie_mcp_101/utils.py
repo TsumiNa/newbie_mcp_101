@@ -6,15 +6,39 @@ from typing import Iterable, List, Sequence
 
 import pandas as pd
 
-DEFAULT_DATA_ROOT = Path("data")
-_DATA_ROOT = DEFAULT_DATA_ROOT.resolve()
+_PACKAGE_DIR = Path(__file__).resolve().parent
+try:
+    DEFAULT_DATA_ROOT = (_PACKAGE_DIR.parents[2] / "data").resolve()
+except IndexError:  # Fallback when the package is not under ``src/``
+    DEFAULT_DATA_ROOT = (_PACKAGE_DIR.parent / "data").resolve()
+
+_DATA_ROOTS: tuple[Path, ...] = ()
 
 
 class SandboxViolationError(ValueError):
     """Raised when a requested path escapes the configured sandbox root."""
 
 
-def safe_path(root: Path, user_path: str) -> Path:
+def _coerce_roots(root: Path | Sequence[Path]) -> tuple[Path, ...]:
+    """Normalise *root* into a tuple of resolved ``Path`` objects."""
+
+    if isinstance(root, Path):
+        roots: tuple[Path, ...] = (root.resolve(),)
+    elif isinstance(root, (str, bytes)):
+        roots = (Path(root).expanduser().resolve(),)
+    elif isinstance(root, Sequence):
+        if not root:
+            raise SandboxViolationError("No sandbox roots configured")
+        roots = tuple(Path(item).expanduser().resolve() for item in root)
+    else:
+        roots = (Path(root).expanduser().resolve(),)
+
+    if not roots:
+        raise SandboxViolationError("No sandbox roots configured")
+    return roots
+
+
+def safe_path(root: Path | Sequence[Path], user_path: str) -> Path:
     """Resolve *user_path* against *root* and ensure it remains inside the sandbox.
 
     Parameters
@@ -38,41 +62,74 @@ def safe_path(root: Path, user_path: str) -> Path:
     if not user_path:
         raise SandboxViolationError("Empty path is not allowed")
 
-    root_resolved = root.resolve()
-    candidate = Path(user_path)
-    if not candidate.is_absolute():
-        candidate = (root_resolved / candidate).resolve()
-    else:
-        candidate = candidate.resolve()
+    roots = _coerce_roots(root)
+    candidate_input = Path(user_path)
+    last_error: Exception | None = None
 
-    try:
-        candidate.relative_to(root_resolved)
-    except ValueError as exc:  # candidate is outside the sandbox
-        raise SandboxViolationError(
-            f"Path '{user_path}' escapes sandbox rooted at '{root_resolved}'"
-        ) from exc
+    for sandbox_root in roots:
+        sandbox_root = sandbox_root.resolve()
+        if candidate_input.is_absolute():
+            candidate_resolved = candidate_input.resolve()
+        else:
+            candidate_resolved = (sandbox_root / candidate_input).resolve()
 
-    return candidate
+        try:
+            candidate_resolved.relative_to(sandbox_root)
+        except ValueError as exc:
+            last_error = exc
+            continue
+        return candidate_resolved
+
+    roots_str = ", ".join(str(root) for root in roots)
+    raise SandboxViolationError(
+        f"Path '{user_path}' escapes sandbox roots: {roots_str}"
+    ) from last_error
+
+
 def ensure_directory(path: Path) -> None:
     """Create *path* if missing; treat files and directories uniformly."""
 
     path.mkdir(parents=True, exist_ok=True)
 
 
-def set_data_root(path: str | Path) -> Path:
-    """Update the sandbox root directory used across the project."""
+def _normalise_roots(paths: Sequence[str | Path]) -> tuple[Path, ...]:
+    """Resolve, normalise, and materialise sandbox roots."""
 
-    global _DATA_ROOT
-    candidate = Path(path).expanduser().resolve()
-    ensure_directory(candidate)
-    _DATA_ROOT = candidate
-    return _DATA_ROOT
+    if not paths:
+        raise SandboxViolationError("At least one sandbox root is required")
+    resolved = tuple(Path(path).expanduser().resolve() for path in paths)
+    for candidate in resolved:
+        ensure_directory(candidate)
+    return resolved
+
+
+def set_data_roots(paths: Sequence[str | Path]) -> tuple[Path, ...]:
+    """Configure one or more sandbox roots for subsequent operations."""
+
+    global _DATA_ROOTS
+    _DATA_ROOTS = _normalise_roots(paths)
+    return _DATA_ROOTS
+
+
+def set_data_root(path: str | Path) -> Path:
+    """Backward-compatible helper for configuring a single sandbox root."""
+
+    return set_data_roots((path,))[0]
+
+
+def get_data_roots() -> tuple[Path, ...]:
+    """Return the configured sandbox roots (ensuring defaults exist)."""
+
+    global _DATA_ROOTS
+    if not _DATA_ROOTS:
+        _DATA_ROOTS = _normalise_roots((DEFAULT_DATA_ROOT,))
+    return _DATA_ROOTS
 
 
 def get_data_root() -> Path:
-    """Return the currently configured sandbox root directory."""
+    """Return the primary sandbox root."""
 
-    return _DATA_ROOT
+    return get_data_roots()[0]
 
 
 def normalise_records(rows: Sequence[dict]) -> pd.DataFrame:
@@ -122,14 +179,14 @@ def to_json_serialisable(data: pd.DataFrame, max_rows: int | None = None) -> lis
     return data.to_dict(orient="records")
 
 
-def ensure_data_root(root: Path | None = None) -> Path:
-    """Ensure the sandbox root directory exists and return it."""
+def ensure_data_root(root: Path | Sequence[Path] | None = None) -> Path:
+    """Ensure sandbox roots exist and return the primary root."""
 
-    update_global = root is None
     if root is None:
-        root = get_data_root()
-    ensure_directory(root)
-    resolved = Path(root).resolve()
-    if update_global:
-        set_data_root(resolved)
-    return resolved
+        roots = get_data_roots()
+    else:
+        if isinstance(root, Sequence) and not isinstance(root, (str, bytes)):
+            roots = set_data_roots(root)
+        else:
+            roots = set_data_roots((root,))
+    return roots[0]
