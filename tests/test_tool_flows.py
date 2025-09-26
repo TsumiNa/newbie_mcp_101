@@ -1,5 +1,6 @@
 """Integration tests covering the primary MCP tool helpers."""
 
+import json
 import time
 from pathlib import Path
 
@@ -139,3 +140,35 @@ def test_training_and_analysis_end_to_end(sandbox_root: Path) -> None:
     for paths in (reg_paths, clf_paths):
         for item in paths.values():
             safe_path(sandbox_roots, item)
+
+
+def test_analyze_results_rejects_outside_results_dir(sandbox_root: Path) -> None:
+    predictions_path = sandbox_root / "predictions.csv"
+    predictions_path.write_text("True,Test,Label\n1,1,train\n", encoding="utf-8")
+
+    outside_dir = (sandbox_root.parent / "outside").resolve()
+    meta_path = sandbox_root / "model_meta.json"
+    meta = {
+        "task": "regression",
+        "dataset_path": str((sandbox_root / "dataset.csv").resolve()),
+        "results_dir": str(outside_dir),
+        "target": "y",
+        "features": ["x1"],
+        "model": {
+            "type": "RandomForestRegressor",
+            "n_estimators": 10,
+            "max_depth": None,
+        },
+        "metrics": {"r2": 0.9},
+        "split": {"test_size": 0.2, "random_state": 1},
+    }
+    meta_path.write_text(json.dumps(meta), encoding="utf-8")
+
+    result = analyze_results(
+        results_csv_path=str(predictions_path),
+        model_meta_path=str(meta_path),
+    )
+
+    assert not result["ok"]
+    assert "escapes sandbox" in result["message"]
+    assert result["resources"] == []

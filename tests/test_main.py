@@ -1,5 +1,8 @@
+from pathlib import Path
+
 import pytest
 
+import newbie_mcp_101.__main__ as main_module
 from newbie_mcp_101 import main
 from newbie_mcp_101.utils import (
     DEFAULT_DATA_ROOT,
@@ -57,3 +60,36 @@ def test_safe_path_supports_multiple_roots(tmp_path):
             safe_path(get_data_roots(), str(tmp_path / "outside.csv"))
     finally:
         set_data_root(DEFAULT_DATA_ROOT)
+
+
+def test_main_combines_flag_and_positional_workdirs(monkeypatch, tmp_path):
+    calls: list[Path] = []
+
+    def fake_run() -> None:
+        calls.append(Path("run"))
+
+    monkeypatch.setattr(main_module.mcp, "run", fake_run)
+
+    flagged_a = tmp_path / "flag_a"
+    flagged_b = tmp_path / "flag_b"
+    positional = tmp_path / "pos"
+
+    main([
+        "start",
+        "-w",
+        str(flagged_a),
+        str(flagged_b),
+        str(positional),
+    ])
+
+    assert calls, "mcp.run should be invoked once"
+
+    configured_roots = get_data_roots()
+    expected = (
+        flagged_a.resolve(),
+        flagged_b.resolve(),
+        positional.resolve(),
+    )
+    assert configured_roots == expected
+    for root in configured_roots:
+        assert root.exists(), f"Expected sandbox directory {root} to exist"
